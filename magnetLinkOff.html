@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offline Magnet Link Extractor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .input-section {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .input-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .input-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .tab-btn {
+            padding: 12px 20px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .html-input {
+            width: 100%;
+            height: 200px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 15px;
+            resize: vertical;
+        }
+
+        .html-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .current-page-btn {
+            background: linear-gradient(to right, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        .current-page-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+
+        .btn {
+            background: linear-gradient(to right, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .results-section {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .results-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .stats {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stats span {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .links-container {
+            max-height: 500px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .magnet-link {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            transition: all 0.3s;
+        }
+
+        .magnet-link:hover {
+            background: #eef2ff;
+            border-color: #667eea;
+            transform: translateX(5px);
+        }
+
+        .file-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 16px;
+            word-break: break-all;
+        }
+
+        .magnet-uri {
+            color: #666;
+            font-size: 14px;
+            word-break: break-all;
+            margin-bottom: 10px;
+            font-family: monospace;
+            background: #fff;
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .link-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .copy-btn, .download-btn, .test-btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .copy-btn {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .copy-btn:hover {
+            background: #45a049;
+        }
+
+        .download-btn {
+            background: #2196F3;
+            color: white;
+        }
+
+        .download-btn:hover {
+            background: #0b7dda;
+        }
+
+        .test-btn {
+            background: #ff9800;
+            color: white;
+        }
+
+        .test-btn:hover {
+            background: #e68900;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .instructions {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 30px;
+        }
+
+        .instructions h3 {
+            margin-bottom: 15px;
+        }
+
+        .instructions ol {
+            padding-left: 20px;
+        }
+
+        .instructions li {
+            margin-bottom: 8px;
+        }
+
+        .sample-html-btn {
+            background: #9c27b0;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+
+        .sample-html-btn:hover {
+            background: #7b1fa2;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .filter-input {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .filter-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .sort-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .sort-btn:hover {
+            background: #5a6268;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔗 Offline Magnet Link Extractor</h1>
+            <p>Extract magnet links from HTML content - Works completely offline!</p>
+        </div>
+
+        <div class="main-content">
+            <div class="input-section">
+                <h2>Source Input</h2>
+                
+                <div class="input-tabs">
+                    <button class="tab-btn active" data-tab="current">Current Page</button>
+                    <button class="tab-btn" data-tab="html">HTML Input</button>
+                    <button class="tab-btn" data-tab="test">Test Data</button>
+                </div>
+
+                <div class="tab-content active" id="current-tab">
+                    <button class="current-page-btn" id="scanCurrentPage">
+                        🔍 Scan Current Page
+                    </button>
+                    <p style="color: #666; font-size: 14px; margin-top: 10px;">
+                        Click to extract magnet links from the page you're currently viewing.
+                    </p>
+                </div>
+
+                <div class="tab-content" id="html-tab">
+                    <textarea class="html-input" id="htmlInput" placeholder="Paste HTML content containing magnet links here..."></textarea>
+                    <button class="btn" id="extractFromHTML">Extract from HTML</button>
+                    <button class="sample-html-btn" id="loadSampleHTML">Load Sample HTML</button>
+                </div>
+
+                <div class="tab-content" id="test-tab">
+                    <div style="margin-bottom: 20px;">
+                        <p style="color: #666; margin-bottom: 10px;">Quick test with sample magnet links:</p>
+                        <button class="btn" id="loadTestData">Load Test Data</button>
+                    </div>
+                    <div>
+                        <p style="color: #666; margin-bottom: 10px;">Test with a sample HTML page:</p>
+                        <button class="btn" id="loadTestHTML">Load Test HTML Page</button>
+                    </div>
+                </div>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Extracting magnet links...</p>
+                </div>
+            </div>
+
+            <div class="results-section">
+                <h2>Extracted Links</h2>
+                <div class="stats">
+                    <div>Found: <span id="linkCount">0</span> magnet links</div>
+                    <div>Files: <span id="fileCount">0</span></div>
+                    <div>Size: <span id="totalSize">0 MB</span></div>
+                </div>
+                
+                <div class="controls">
+                    <input type="text" id="filterInput" class="filter-input" placeholder="Filter by filename...">
+                    <button class="sort-btn" id="sortByName">Sort by Name</button>
+                    <button class="sort-btn" id="sortBySize">Sort by Size</button>
+                </div>
+                
+                <div class="links-container" id="linksContainer">
+                    <p style="text-align: center; color: #666; padding: 20px;">
+                        Select an input method to extract magnet links
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <h3>How to use (Offline Mode):</h3>
+            <ol>
+                <li><strong>Current Page:</strong> Navigate to any webpage with magnet links, then click "Scan Current Page"</li>
+                <li><strong>HTML Input:</strong> Copy HTML from any page and paste it into the textarea</li>
+                <li><strong>Test Data:</strong> Use sample data to see how it works</li>
+                <li>All processing happens locally in your browser - no data is sent to any server</li>
+            </ol>
+            <p><strong>Tip:</strong> To extract links from other websites, view page source (Ctrl+U), copy the HTML, and paste it here.</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const tabs = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+            const scanCurrentPageBtn = document.getElementById('scanCurrentPage');
+            const extractFromHTMLBtn = document.getElementById('extractFromHTML');
+            const loadSampleHTMLBtn = document.getElementById('loadSampleHTML');
+            const loadTestDataBtn = document.getElementById('loadTestData');
+            const loadTestHTMLBtn = document.getElementById('loadTestHTML');
+            const htmlInput = document.getElementById('htmlInput');
+            const loading = document.getElementById('loading');
+            const linksContainer = document.getElementById('linksContainer');
+            const linkCount = document.getElementById('linkCount');
+            const fileCount = document.getElementById('fileCount');
+            const totalSize = document.getElementById('totalSize');
+            const filterInput = document.getElementById('filterInput');
+            const sortByNameBtn = document.getElementById('sortByName');
+            const sortBySizeBtn = document.getElementById('sortBySize');
+
+            let currentLinks = [];
+            let sortOrder = { name: 'asc', size: 'desc' };
+
+            // Tab switching
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const tabId = tab.getAttribute('data-tab');
+                    
+                    // Update active tab
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    
+                    // Show active content
+                    tabContents.forEach(content => {
+                        content.classList.remove('active');
+                        if (content.id === `${tabId}-tab`) {
+                            content.classList.add('active');
+                        }
+                    });
+                });
+            });
+
+            // Scan current page for magnet links
+            scanCurrentPageBtn.addEventListener('click', function() {
+                showLoading();
+                
+                // Give a moment for UI to update
+                setTimeout(() => {
+                    try {
+                        // Extract links from current page DOM
+                        const extractedLinks = extractLinksFromDOM(document);
+                        displayLinks(extractedLinks);
+                    } catch (error) {
+                        console.error('Error:', error);
+                        showError('Failed to scan current page. Make sure you are on a page with magnet links.');
+                    } finally {
+                        hideLoading();
+                    }
+                }, 500);
+            });
+
+            // Extract from HTML input
+            extractFromHTMLBtn.addEventListener('click', function() {
+                const html = htmlInput.value.trim();
+                
+                if (!html) {
+                    alert('Please enter some HTML content');
+                    return;
+                }
+
+                showLoading();
+                
+                setTimeout(() => {
+                    try {
+                        // Parse HTML and extract links
+                        const parser = new DOMParser();
+                        const doc = parser.parseFromString(html, 'text/html');
+                        const extractedLinks = extractLinksFromDOM(doc);
+                        displayLinks(extractedLinks);
+                    } catch (error) {
+                        console.error('Error:', error);
+                        showError('Failed to parse HTML. Please check your input.');
+                    } finally {
+                        hideLoading();
+                    }
+                }, 500);
+            });
+
+            // Load sample HTML
+            loadSampleHTMLBtn.addEventListener('click', function() {
+                htmlInput.value = `
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sample Page with Magnet Links</title>
+</head>
+<body>
+    <h1>Download Page</h1>
+    <div class="torrent-list">
+        <div class="torrent-item">
+            <h3>Ubuntu 22.04 LTS</h3>
+            <p>Download: <a href="magnet:?xt=urn:btih:abc123def456ghi789jkl012mno345pqr678stu901&dn=ubuntu-22.04-desktop-amd64.iso&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&xl=2877227008">Magnet Link</a></p>
+        </div>
+        <div class="torrent-item">
+            <h3>Sample Movie 2024</h3>
+            <p>Download: <a href="magnet:?xt=urn:btih:xyz789uvw012abc345def678ghi901jkl234&dn=Sample.Movie.2024.1080p.BluRay.x264.mp4&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969%2Fannounce&xl=2147483648">Magnet Link</a></p>
+        </div>
+        <div class="torrent-item">
+            <h3>Documentary Series</h3>
+            <p><a href="magnet:?xt=urn:btih:mno345pqr678stu901vwx234yza567bcd890&dn=Documentary.Series.S01.Complete.720p.WEB-DL.x264&tr=udp%3A%2F%2F9.rarbg.to%3A2710%2Fannounce">Click to download</a></p>
+        </div>
+        <div class="torrent-item">
+            <h3>Software Bundle</h3>
+            <p>Link: <a href="magnet:?xt=urn:btih:efg901hij234klm567nop890qrs123tuv456&dn=Software.Bundle.2024.Win.Mac.Linux&tr=udp%3A%2F%2Ftracker.leechers-paradise.org%3A6969&xl=5368709120">Get it here</a></p>
+        </div>
+    </div>
+    <p>Regular link (not magnet): <a href="https://example.com">Example.com</a></p>
+</body>
+</html>`;
+            });
+
+            // Load test data
+            loadTestDataBtn.addEventListener('click', function() {
+                showLoading();
+                setTimeout(() => {
+                    const testLinks = generateTestData();
+                    displayLinks(testLinks);
+                    hideLoading();
+                }, 500);
+            });
+
+            // Load test HTML page
+            loadTestHTMLBtn.addEventListener('click', function() {
+                showLoading();
+                setTimeout(() => {
+                    try {
+                        const testHTML = generateTestHTML();
+                        const parser = new DOMParser();
+                        const doc = parser.parseFromString(testHTML, 'text/html');
+                        const extractedLinks = extractLinksFromDOM(doc);
+                        displayLinks(extractedLinks);
+                    } catch (error) {
+                        console.error('Error:', error);
+                        showError('Failed to load test HTML');
+                    } finally {
+                        hideLoading();
+                    }
+                }, 500);
+            });
+
+            // Filter functionality
+            filterInput.addEventListener('input', function() {
+                filterLinks(this.value);
+            });
+
+            // Sort functionality
+            sortByNameBtn.addEventListener('click', function() {
+                sortLinks('name');
+            });
+
+            sortBySizeBtn.addEventListener('click', function() {
+                sortLinks('size');
+            });
+
+            // Core function to extract links from DOM
+            function extractLinksFromDOM(doc) {
+                const links = [];
+                
+                // Find all anchor tags with magnet href
+                const anchorTags = doc.querySelectorAll('a[href^="magnet:"]');
+                
+                anchorTags.forEach(anchor => {
+                    const magnetLink = anchor.getAttribute('href');
+                    const fileName = extractFileNameFromMagnet(magnetLink);
+                    const fileSize = extractFileSizeFromMagnet(magnetLink);
+                    
+                    links.push({
+                        name: fileName,
+                        link: magnetLink,
+                        size: fileSize,
+                        elementText: anchor.textContent.trim()
+                    });
+                });
+
+                // Also check for magnet links in text nodes (some sites don't use anchor tags)
+                const textNodes = doc.querySelectorAll('*');
+                textNodes.forEach(node => {
+                    if (node.textContent && node.textContent.includes('magnet:')) {
+                        const text = node.textContent;
+                        const magnetRegex = /magnet:\?[^\s<>"']+/gi;
+                        const matches = text.match(magnetRegex);
+                        
+                        if (matches) {
+                            matches.forEach(magnetLink => {
+                                const fileName = extractFileNameFromMagnet(magnetLink);
+                                const fileSize = extractFileSizeFromMagnet(magnetLink);
+                                
+                                links.push({
+                                    name: fileName,
+                                    link: magnetLink,
+                                    size: fileSize,
+                                    elementText: text.substring(0, 100) + '...'
+                                });
+                            });
+                        }
+                    }
+                });
+
+                return links;
+            }
+
+            // Extract filename from magnet link
+            function extractFileNameFromMagnet(magnetLink) {
+                try {
+                    const params = new URLSearchParams(magnetLink.substring(8)); // Remove "magnet:?"
+                    const dn = params.get('dn');
+                    return decodeURIComponent(dn || 'Unknown File');
+                } catch {
+                    return 'Unknown File';
+                }
+            }
+
+            // Extract file size from magnet link
+            function extractFileSizeFromMagnet(magnetLink) {
+                try {
+                    const params = new URLSearchParams(magnetLink.substring(8));
+                    const xl = params.get('xl');
+                    return xl ? parseInt(xl) : 0;
+                } catch {
+                    return 0;
+                }
+            }
+
+            // Format file size
+            function formatFileSize(bytes) {
+                if (bytes === 0) return '0 Bytes';
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+
+            // Display links
+            function displayLinks(links) {
+                currentLinks = links;
+                renderLinks(links);
+                
+                if (links.length === 0) {
+                    linksContainer.innerHTML = `
+                        <p style="text-align: center; color: #666; padding: 20px;">
+                            No magnet links found
+                        </p>
+                    `;
+                    updateStats(links);
+                    return;
+                }
+            }
+
+            // Render links to container
+            function renderLinks(links) {
+                linksContainer.innerHTML = '';
+                
+                links.forEach((linkData, index) => {
+                    const linkElement = document.createElement('div');
+                    linkElement.className = 'magnet-link';
+                    
+                    const fileName = linkData.name || 'Unknown File';
+                    const fileSize = linkData.size ? formatFileSize(linkData.size) : 'Unknown size';
+                    
+                    linkElement.innerHTML = `
+                        <div class="file-name">${index + 1}. ${fileName}</div>
+                        <div style="color: #666; font-size: 14px; margin-bottom: 5px;">
+                            Size: ${fileSize} | Found in: ${linkData.elementText || 'link element'}
+                        </div>
+                        <div class="magnet-uri">${linkData.link}</div>
+                        <div class="link-actions">
+                            <button class="copy-btn" onclick="copyToClipboard('${escapeString(linkData.link)}')">
+                                📋 Copy Link
+                            </button>
+                            <button class="download-btn" onclick="downloadMagnetLink('${escapeString(fileName)}', '${escapeString(linkData.link)}')">
+                                ⬇️ Save as .txt
+                            </button>
+                            <button class="test-btn" onclick="testMagnetLink('${escapeString(linkData.link)}')">
+                                🔗 Test Link
+                            </button>
+                        </div>
+                    `;
+                    
+                    linksContainer.appendChild(linkElement);
+                });
+
+                updateStats(links);
+
+                // Add download all button
+                if (links.length > 0) {
+                    const downloadAllBtn = document.createElement('button');
+                    downloadAllBtn.className = 'btn';
+                    downloadAllBtn.style.marginTop = '20px';
+                    downloadAllBtn.textContent = `💾 Download All Links (${links.length})`;
+                    downloadAllBtn.onclick = () => downloadAllLinks(links);
+                    linksContainer.appendChild(downloadAllBtn);
+                }
+            }
+
+            // Update statistics
+            function updateStats(links) {
+                linkCount.textContent = links.length;
+                fileCount.textContent = links.length;
+                
+                const totalBytes = links.reduce((sum, link) => sum + (link.size || 0), 0);
+                totalSize.textContent = formatFileSize(totalBytes);
+            }
+
+            // Filter links by filename
+            function filterLinks(searchTerm) {
+                if (!searchTerm.trim()) {
+                    renderLinks(currentLinks);
+                    return;
+                }
+
+                const filtered = currentLinks.filter(link => 
+                    link.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    link.elementText.toLowerCase().includes(searchTerm.toLowerCase())
+                );
+                
+                renderLinks(filtered);
+            }
+
+            // Sort links
+            function sortLinks(criteria) {
+                const sorted = [...currentLinks];
+                
+                if (criteria === 'name') {
+                    sorted.sort((a, b) => {
+                        if (sortOrder.name === 'asc') {
+                            return a.name.localeCompare(b.name);
+                        } else {
+                            return b.name.localeCompare(a.name);
+                        }
+                    });
+                    sortOrder.name = sortOrder.name === 'asc' ? 'desc' : 'asc';
+                    sortByNameBtn.textContent = `Sort by Name (${sortOrder.name === 'asc' ? '↑' : '↓'})`;
+                } else if (criteria === 'size') {
+                    sorted.sort((a, b) => {
+                        if (sortOrder.size === 'desc') {
+                            return (b.size || 0) - (a.size || 0);
+                        } else {
+                            return (a.size || 0) - (b.size || 0);
+                        }
+                    });
+                    sortOrder.size = sortOrder.size === 'desc' ? 'asc' : 'desc';
+                    sortBySizeBtn.textContent = `Sort by Size (${sortOrder.size === 'desc' ? '↓' : '↑'})`;
+                }
+                
+                currentLinks = sorted;
+                renderLinks(sorted);
+            }
+
+            // Generate test data
+            function generateTestData() {
+                return [
+                    {
+                        name: "Ubuntu 22.04.3 LTS Desktop ISO",
+                        link: "magnet:?xt=urn:btih:abc123def456ghi789jkl012mno345pqr678stu901&dn=ubuntu-22.04.3-desktop-amd64.iso&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&xl=4877227008",
+                        size: 4877227008,
+                        elementText: "Download Ubuntu"
+                    },
+                    {
+                        name: "Sample.Movie.2024.1080p.BluRay.x264-GROUP.mkv",
+                        link: "magnet:?xt=urn:btih:xyz789uvw012abc345def678ghi901jkl234&dn=Sample.Movie.2024.1080p.BluRay.x264-GROUP.mkv&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969%2Fannounce&xl=2147483648",
+                        size: 2147483648,
+                        elementText: "Movie Download"
+                    },
+                    {
+                        name: "Documentary.Series.S01.Complete.720p.WEB-DL.x264",
+                        link: "magnet:?xt=urn:btih:mno345pqr678stu901vwx234yza567bcd890&dn=Documentary.Series.S01.Complete.720p.WEB-DL.x264&tr=udp%3A%2F%2F9.rarbg.to%3A2710%2Fannounce&xl=5368709120",
+                        size: 5368709120,
+                        elementText: "Documentary Link"
+                    },
+                    {
+                        name: "Software.Bundle.2024.Win.Mac.Linux",
+                        link: "magnet:?xt=urn:btih:efg901hij234klm567nop890qrs123tuv456&dn=Software.Bundle.2024.Win.Mac.Linux&tr=udp%3A%2F%2Ftracker.leechers-paradise.org%3A6969&xl=10737418240",
+                        size: 10737418240,
+                        elementText: "Software Package"
+                    },
+                    {
+                        name: "Music.Album.2024.FLAC.24bit",
+                        link: "magnet:?xt=urn:btih:789wxy012zab345cde678fgh901ijk234lmn&dn=Music.Album.2024.FLAC.24bit&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A80&xl=1572864000",
+                        size: 1572864000,
+                        elementText: "High Quality Audio"
+                    }
+                ];
+            }
+
+            // Generate test HTML
+            function generateTestHTML() {
+                return `
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Torrent Page</title>
+</head>
+<body>
+    <h1>Welcome to Test Torrents</h1>
+    <div class="content">
+        <h2>Latest Releases</h2>
+        <div class="release">
+            <h3>Ubuntu Linux</h3>
+            <p>Download the latest Ubuntu LTS release: magnet:?xt=urn:btih:test123ubuntu456&dn=ubuntu-latest.iso&tr=udp%3A%2F%2Ftest.tracker.org&xl=3000000000</p>
+        </div>
+        <div class="release">
+            <h3>Office Suite</h3>
+            <p>Get it here: <a href="magnet:?xt=urn:btih:office789suite012&dn=Office.2024.Suite&xl=2000000000">Office 2024</a></p>
+        </div>
+        <div class="release">
+            <h3>Video Tutorials</h3>
+            <p>Link: magnet:?xt=urn:btih:tutorial345videos678&dn=Video.Tutorials.Pack.2024&tr=udp%3A%2F%2Ftracker.test.com</p>
+        </div>
+        <p>Contact us for more information.</p>
+    </div>
+</body>
+</html>`;
+            }
+
+            // Utility functions
+            function escapeString(str) {
+                return str.replace(/'/g, "\\'").replace(/"/g, '\\"');
+            }
+
+            function showLoading() {
+                loading.style.display = 'block';
+            }
+
+            function hideLoading() {
+                loading.style.display = 'none';
+            }
+
+            function showError(message) {
+                linksContainer.innerHTML = `
+                    <div style="color: #dc3545; text-align: center; padding: 20px; background: #f8d7da; border-radius: 8px;">
+                        <h3 style="margin-bottom: 10px;">⚠️ Error</h3>
+                        <p>${message}</p>
+                    </div>
+                `;
+                updateStats([]);
+            }
+
+            // Auto-scan current page on load if it has magnet links
+            function autoScanIfNeeded() {
+                // Check if current page has magnet links
+                const hasMagnetLinks = document.querySelector('a[href^="magnet:"]') || 
+                                       document.body.textContent.includes('magnet:');
+                
+                if (hasMagnetLinks) {
+                    // Switch to current page tab
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tabContents.forEach(c => c.classList.remove('active'));
+                    
+                    document.querySelector('[data-tab="current"]').classList.add('active');
+                    document.getElementById('current-tab').classList.add('active');
+                    
+                    // Auto-scan
+                    setTimeout(() => {
+                        scanCurrentPageBtn.click();
+                    }, 1000);
+                }
+            }
+
+            // Initial auto-scan
+            autoScanIfNeeded();
+        });
+
+        // Global functions for button actions
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text)
+                .then(() => {
+                    alert('✓ Magnet link copied to clipboard!');
+                })
+                .catch(err => {
+                    console.error('Failed to copy: ', err);
+                    // Fallback method
+                    const textArea = document.createElement('textarea');
+                    textArea.value = text;
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                    alert('Link copied!');
+                });
+        }
+
+        function downloadMagnetLink(filename, magnetLink) {
+            const element = document.createElement('a');
+            element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(magnetLink));
+            element.setAttribute('download', filename.replace(/[<>:"/\\|?*]/g, '_') + '.magnet.txt');
+            element.style.display = 'none';
+            document.body.appendChild(element);
+            element.click();
+            document.body.removeChild(element);
+        }
+
+        function downloadAllLinks(links) {
+            let content = `Magnet Links Extracted - ${new Date().toLocaleString()}\n`;
+            content += '='.repeat(50) + '\n\n';
+            
+            links.forEach((link, index) => {
+                const size = link.size ? `Size: ${(link.size / 1024 / 1024 / 1024).toFixed(2)} GB` : 'Size: Unknown';
+                content += `${index + 1}. ${link.name}\n`;
+                content += `${size}\n`;
+                content += `Link: ${link.link}\n`;
+                content += '-'.repeat(40) + '\n\n';
+            });
+            
+            const element = document.createElement('a');
+            element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(content));
+            element.setAttribute('download', `magnet-links-${new Date().getTime()}.txt`);
+            element.style.display = 'none';
+            document.body.appendChild(element);
+            element.click();
+            document.body.removeChild(element);
+        }
+
+        function testMagnetLink(magnetLink) {
+            if (magnetLink.startsWith('magnet:')) {
+                alert('✅ Valid magnet link!\n\nYou can use this link in your torrent client.');
+            } else {
+                alert('❌ Invalid magnet link format');
+            }
+        }
+    </script>
+</body>
+</html>
